@@ -1,3 +1,5 @@
+use std::{cell::Cell, rc::Rc};
+
 use gtk::{gdk, prelude::*};
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 
@@ -13,6 +15,8 @@ pub struct Overlay {
     artist: gtk::Label,
     progress: gtk::ProgressBar,
     art: gtk::Image,
+    enabled: Rc<Cell<bool>>,
+    playing: Rc<Cell<bool>>,
 }
 
 impl Overlay {
@@ -64,22 +68,29 @@ impl Overlay {
             artist,
             progress,
             art,
+            enabled: Rc::new(Cell::new(true)),
+            playing: Rc::new(Cell::new(false)),
         }
     }
 
-    pub fn present(&self) {
-        self.window.present();
+    pub fn set_enabled(&self, enabled: bool) {
+        self.enabled.set(enabled);
+        self.update_visibility();
+    }
+
+    pub fn set_playing(&self, playing: bool) {
+        self.playing.set(playing);
+        self.update_visibility();
+    }
+
+    fn update_visibility(&self) {
+        self.window
+            .set_visible(self.enabled.get() && self.playing.get());
     }
 
     pub fn show_track(&self, track: &Track) {
         self.title.set_label(&track.title);
         self.artist.set_label(&track.artist);
-    }
-
-    pub fn show_message(&self, message: &str) {
-        self.title.set_label(message);
-        self.artist.set_label("");
-        self.progress.set_fraction(0.0);
     }
 
     pub fn set_progress(&self, fraction: f64) {

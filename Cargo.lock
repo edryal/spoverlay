@@ -1253,6 +1253,7 @@ name = "spoverlay"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-channel",
  "directories",
  "gtk4",
  "gtk4-layer-shell",

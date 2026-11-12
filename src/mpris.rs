@@ -13,6 +13,9 @@ pub trait Player {
 
     #[zbus(property)]
     fn position(&self) -> zbus::Result<i64>;
+
+    #[zbus(property)]
+    fn playback_status(&self) -> zbus::Result<String>;
 }
 
 type Metadata = HashMap<String, OwnedValue>;

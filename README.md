@@ -9,10 +9,11 @@ Spotify now-playing overlay (GTK 4 + layer-shell).
 - `zbus`: read spotify data using mpris over D-Bus
 - `ureq`: small http client for downloading album art
 - `anyhow`: easy error handling
+- `ksni`: systray (async-io)
+- `async-channel`: sending tray clicks to the GTK thread
 
 Planned:
 
-- `ksni`: systray (async-io)
 - `serde`: converting data to and from toml
 - `toml`: save and load config files
 - `directories`: standard locations that respect XDG

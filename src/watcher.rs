@@ -51,9 +51,12 @@ async fn run(overlay: Overlay) -> anyhow::Result<()> {
                 {
                     overlay.set_progress(position as f64 / current.length as f64);
                 }
+
+                let status = player.playback_status().await;
+                overlay.set_playing(status.is_ok_and(|s| s == "Playing"));
             }
             Err(_) => {
-                overlay.show_message("Spotify is not running");
+                overlay.set_playing(false);
                 current = Track::default();
             }
         }
