@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Spoverlay
+Comment=Spotify now-playing overlay
+Exec=@BINDIR@/spoverlay
+Icon=org.codeberg.edryal.spoverlay
+Categories=AudioVideo;Audio;
