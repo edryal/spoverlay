@@ -1,13 +1,16 @@
-use gtk::{gdk, glib, prelude::*};
+use gtk::{gdk, gio, glib, prelude::*};
 use ksni::{
     MenuItem, TrayMethods,
     menu::{CheckmarkItem, StandardItem},
 };
 
-use crate::overlay::Overlay;
+use crate::{config, state::State};
 
+#[derive(Clone, Copy)]
 enum Event {
     SetEnabled(bool),
+    Customize,
+    EditConfig,
     Quit,
 }
 
@@ -21,6 +24,18 @@ impl Tray {
     fn toggle(&mut self) {
         self.enabled = !self.enabled;
         let _ = self.events.try_send(Event::SetEnabled(self.enabled));
+    }
+
+    fn action(label: &str, icon_name: &str, event: Event) -> MenuItem<Self> {
+        StandardItem {
+            label: String::from(label),
+            icon_name: String::from(icon_name),
+            activate: Box::new(move |tray: &mut Self| {
+                let _ = tray.events.try_send(event);
+            }),
+            ..Default::default()
+        }
+        .into()
     }
 }
 
@@ -43,28 +58,22 @@ impl ksni::Tray for Tray {
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
         vec![
-            CheckmarkItem {
-                label: "Show overlay".into(),
+            MenuItem::Checkmark(CheckmarkItem {
+                label: String::from("Show overlay"),
                 checked: self.enabled,
                 activate: Box::new(Self::toggle),
                 ..Default::default()
-            }
-            .into(),
+            }),
             MenuItem::Separator,
-            StandardItem {
-                label: "Quit".into(),
-                icon_name: "application-exit".into(),
-                activate: Box::new(|tray: &mut Self| {
-                    let _ = tray.events.try_send(Event::Quit);
-                }),
-                ..Default::default()
-            }
-            .into(),
+            Self::action("Customize...", "configure", Event::Customize),
+            Self::action("Edit config...", "document-edit", Event::EditConfig),
+            MenuItem::Separator,
+            Self::action("Quit", "application-exit", Event::Quit),
         ]
     }
 }
 
-pub fn start(app: gtk::Application, overlay: Overlay) {
+pub fn start(app: gtk::Application, state: State) {
     let (sender, receiver) = async_channel::unbounded();
 
     glib::spawn_future_local(async move {
@@ -84,11 +93,29 @@ pub fn start(app: gtk::Application, overlay: Overlay) {
 
         while let Ok(event) = receiver.recv().await {
             match event {
-                Event::SetEnabled(enabled) => overlay.set_enabled(enabled),
+                Event::SetEnabled(enabled) => state.overlay.set_enabled(enabled),
+                Event::Customize => {}
+                Event::EditConfig => {
+                    if let Err(e) = edit_config(&state).await {
+                        eprintln!("edit config: {e:#}");
+                    }
+                }
                 Event::Quit => app.quit(),
             }
         }
     });
+}
+
+async fn edit_config(state: &State) -> anyhow::Result<()> {
+    let path = config::toml_file()?;
+    if !path.exists() {
+        state.config.borrow().save()?;
+    }
+
+    let file = gio::File::for_path(&path);
+    let launcher = gtk::FileLauncher::new(Some(&file));
+    launcher.launch_future(None::<&gtk::Window>).await?;
+    Ok(())
 }
 
 fn load_icon() -> ksni::Icon {

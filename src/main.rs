@@ -1,9 +1,12 @@
 mod art;
+mod config;
 mod mpris;
 mod overlay;
+mod player;
+mod reload;
+mod state;
 mod style;
 mod tray;
-mod watcher;
 
 use gtk::{glib, prelude::*};
 
@@ -14,9 +17,14 @@ fn main() -> glib::ExitCode {
 
     app.connect_startup(|_| style::load());
     app.connect_activate(|app| {
-        let overlay = overlay::Overlay::new(app);
-        watcher::start(overlay.clone());
-        tray::start(app.clone(), overlay);
+        if !app.windows().is_empty() {
+            return;
+        }
+
+        let state = state::State::new(app);
+        reload::start(state.clone());
+        player::start(state.clone());
+        tray::start(app.clone(), state);
     });
 
     app.run()

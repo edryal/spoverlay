@@ -11,9 +11,6 @@ Spotify now-playing overlay (GTK 4 + layer-shell).
 - `anyhow`: easy error handling
 - `ksni`: systray (async-io)
 - `async-channel`: sending tray clicks to the GTK thread
-
-Planned:
-
 - `serde`: converting data to and from toml
 - `toml`: save and load config files
 - `directories`: standard locations that respect XDG

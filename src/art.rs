@@ -21,5 +21,11 @@ fn download(url: &str) -> anyhow::Result<Vec<u8>> {
         "https://open.spotify.com/image/",
         "https://i.scdn.co/image/",
     );
+
+    // by default the images are 640x640px
+    // ab67616d0000b273 - 640×640
+    // ab67616d00001e02 - 300×300
+    // ab67616d00004851 - 64×64
+    let url = url.replace("ab67616d0000b273", "ab67616d00001e02");
     Ok(ureq::get(&url).call()?.body_mut().read_to_vec()?)
 }

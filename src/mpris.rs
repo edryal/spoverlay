@@ -2,6 +2,8 @@ use std::collections::HashMap;
 
 use zbus::{proxy, zvariant::OwnedValue};
 
+type Metadata = HashMap<String, OwnedValue>;
+
 #[proxy(
     interface = "org.mpris.MediaPlayer2.Player",
     default_service = "org.mpris.MediaPlayer2.spotify",
@@ -9,7 +11,7 @@ use zbus::{proxy, zvariant::OwnedValue};
 )]
 pub trait Player {
     #[zbus(property)]
-    fn metadata(&self) -> zbus::Result<HashMap<String, OwnedValue>>;
+    fn metadata(&self) -> zbus::Result<Metadata>;
 
     #[zbus(property)]
     fn position(&self) -> zbus::Result<i64>;
@@ -18,9 +20,7 @@ pub trait Player {
     fn playback_status(&self) -> zbus::Result<String>;
 }
 
-type Metadata = HashMap<String, OwnedValue>;
-
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct Track {
     pub title: String,
     pub artist: String,

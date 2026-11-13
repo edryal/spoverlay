@@ -1,6 +1,6 @@
 window {
-    background-color: alpha(@theme_bg_color, 0.7);
-    border-radius: 14px;
+    background-color: alpha(@theme_bg_color, var(--background-opacity));
+    border-radius: var(--border-radius);
 }
 
 #title {
@@ -17,7 +17,7 @@ window {
     margin-top: 7px;
     margin-bottom: 7px;
     margin-left: 7px;
-    border-radius: 8px;
+    border-radius: var(--art-radius);
 }
 
 #info_box {
