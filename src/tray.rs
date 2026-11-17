@@ -4,7 +4,7 @@ use ksni::{
     menu::{CheckmarkItem, StandardItem},
 };
 
-use crate::{config, state::State};
+use crate::{config, settings, state::State};
 
 #[derive(Clone, Copy)]
 enum Event {
@@ -91,10 +91,12 @@ pub fn start(app: gtk::Application, state: State) {
             }
         };
 
+        let settings_window = glib::WeakRef::<gtk::ApplicationWindow>::new();
+
         while let Ok(event) = receiver.recv().await {
             match event {
                 Event::SetEnabled(enabled) => state.overlay.set_enabled(enabled),
-                Event::Customize => {}
+                Event::Customize => settings::present(&app, &state, &settings_window),
                 Event::EditConfig => {
                     if let Err(e) = edit_config(&state).await {
                         eprintln!("edit config: {e:#}");

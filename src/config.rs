@@ -4,6 +4,15 @@ use anyhow::Context;
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
 
+pub mod limits {
+    pub const WIDTH: (i32, i32) = (150, 800);
+    pub const MARGIN: (i32, i32) = (0, 200);
+    pub const OPACITY: (f64, f64) = (0.0, 1.0);
+    pub const RADIUS: (u32, u32) = (0, 40);
+    pub const ART_SIZE: (i32, i32) = (16, 256);
+    pub const POLL_INTERVAL_MS: (u32, u32) = (100, 5000);
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum Corner {
@@ -12,6 +21,24 @@ pub enum Corner {
     TopRight,
     BottomLeft,
     BottomRight,
+}
+
+impl Corner {
+    pub const ALL: [Self; 4] = [
+        Self::TopLeft,
+        Self::TopRight,
+        Self::BottomLeft,
+        Self::BottomRight,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::TopLeft => "Top left",
+            Self::TopRight => "Top right",
+            Self::BottomLeft => "Bottom left",
+            Self::BottomRight => "Bottom right",
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq)]
@@ -54,7 +81,7 @@ impl Default for OverlayConfig {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(default)]
 pub struct PlayerConfig {
-    pub poll_interval_ms: u64,
+    pub poll_interval_ms: u32,
 }
 
 impl Default for PlayerConfig {
@@ -101,16 +128,24 @@ impl Config {
     // clamp values just in case someone shoots themselves in the foot
     // trying random numbers or in case of typos after playing with the config file
     fn sanitize(&mut self) {
-        self.overlay.width = self.overlay.width.clamp(150, 800);
-        self.overlay.margin_x = self.overlay.margin_x.clamp(0, 200);
-        self.overlay.margin_y = self.overlay.margin_y.clamp(0, 200);
-        self.overlay.background_opacity = self.overlay.background_opacity.clamp(0.0, 1.0);
+        let overlay = &mut self.overlay;
 
-        self.overlay.border_radius = self.overlay.border_radius.clamp(0, 40);
-        self.overlay.art_size = self.overlay.art_size.clamp(16, 256);
-        self.overlay.art_radius = self.overlay.art_radius.clamp(0, 40);
+        clamp(&mut overlay.width, limits::WIDTH);
+        clamp(&mut overlay.margin_x, limits::MARGIN);
+        clamp(&mut overlay.margin_y, limits::MARGIN);
+        clamp(&mut overlay.background_opacity, limits::OPACITY);
+        clamp(&mut overlay.border_radius, limits::RADIUS);
+        clamp(&mut overlay.art_size, limits::ART_SIZE);
+        clamp(&mut overlay.art_radius, limits::RADIUS);
+        clamp(&mut self.player.poll_interval_ms, limits::POLL_INTERVAL_MS);
+    }
+}
 
-        self.player.poll_interval_ms = self.player.poll_interval_ms.clamp(100, 5000);
+fn clamp<T: PartialOrd + Copy>(value: &mut T, (min, max): (T, T)) {
+    if *value < min {
+        *value = min;
+    } else if *value > max {
+        *value = max;
     }
 }
 

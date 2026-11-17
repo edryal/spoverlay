@@ -59,6 +59,7 @@ impl Overlay {
 
         let window = gtk::ApplicationWindow::builder()
             .application(app)
+            .name("overlay")
             .title("Spoverlay")
             .resizable(false)
             .child(&song_box)

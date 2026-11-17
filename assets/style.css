@@ -1,4 +1,4 @@
-window {
+window#overlay {
     background-color: alpha(@theme_bg_color, var(--background-opacity));
     border-radius: var(--border-radius);
 }

@@ -21,11 +21,17 @@ impl State {
     }
 
     pub fn set_config(&self, new_config: Config) {
-        if *self.config.borrow() == new_config {
-            return;
-        }
+        let overlay_changed = {
+            let current = self.config.borrow();
+            if *current == new_config {
+                return;
+            }
+            current.overlay != new_config.overlay
+        };
 
-        self.overlay.apply(&new_config.overlay);
+        if overlay_changed {
+            self.overlay.apply(&new_config.overlay);
+        }
         self.config.replace(new_config);
     }
 }

@@ -61,6 +61,6 @@ async fn run(state: State) -> anyhow::Result<()> {
         }
 
         let interval = state.config.borrow().player.poll_interval_ms;
-        glib::timeout_future(Duration::from_millis(interval)).await;
+        glib::timeout_future(Duration::from_millis(u64::from(interval))).await;
     }
 }

@@ -4,6 +4,7 @@ mod mpris;
 mod overlay;
 mod player;
 mod reload;
+mod settings;
 mod state;
 mod style;
 mod tray;
