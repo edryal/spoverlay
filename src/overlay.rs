@@ -17,6 +17,7 @@ pub struct Overlay {
     title: gtk::Label,
     artist: gtk::Label,
     progress: gtk::ProgressBar,
+    time: gtk::Label,
     art: gtk::Image,
     enabled: Rc<Cell<bool>>,
     playing: Rc<Cell<bool>>,
@@ -31,9 +32,20 @@ impl Overlay {
 
         let progress = gtk::ProgressBar::builder()
             .name("progress")
+            .hexpand(true)
+            .valign(gtk::Align::Center)
+            .build();
+
+        let time = gtk::Label::builder().name("time").build();
+        let progress_row = gtk::Box::builder()
+            .name("progress_row")
+            .orientation(gtk::Orientation::Horizontal)
+            .spacing(6)
             .vexpand(true)
             .valign(gtk::Align::End)
             .build();
+        progress_row.append(&progress);
+        progress_row.append(&time);
         let info_box = gtk::Box::builder()
             .name("info_box")
             .orientation(gtk::Orientation::Vertical)
@@ -42,7 +54,7 @@ impl Overlay {
             .build();
         info_box.append(&title);
         info_box.append(&artist);
-        info_box.append(&progress);
+        info_box.append(&progress_row);
 
         let art = gtk::Image::builder()
             .name("art")
@@ -78,6 +90,7 @@ impl Overlay {
             title,
             artist,
             progress,
+            time,
             art,
             enabled: Rc::new(Cell::new(true)),
             playing: Rc::new(Cell::new(false)),
@@ -97,6 +110,7 @@ impl Overlay {
         self.window.set_default_width(cfg.width);
         self.art.set_pixel_size(cfg.art_size);
         self.click_through.set(cfg.click_through);
+        self.time.set_visible(cfg.show_time);
         self.update_input_region();
         self.apply_position(cfg);
         self.apply_css(cfg);
@@ -137,6 +151,10 @@ impl Overlay {
         self.window.set_margin(horizontal_edge, cfg.margin_x);
     }
 
+    pub fn is_enabled(&self) -> bool {
+        self.enabled.get()
+    }
+
     pub fn set_enabled(&self, enabled: bool) {
         self.enabled.set(enabled);
         self.update_visibility();
@@ -157,8 +175,19 @@ impl Overlay {
         self.artist.set_label(&track.artist);
     }
 
-    pub fn set_progress(&self, fraction: f64) {
-        self.progress.set_fraction(fraction.clamp(0.0, 1.0));
+    pub fn set_progress(&self, position_ms: u32, length_ms: u32) {
+        let position_ms = position_ms.min(length_ms);
+        let fraction = if length_ms == 0 {
+            0.0
+        } else {
+            f64::from(position_ms) / f64::from(length_ms)
+        };
+        self.progress.set_fraction(fraction);
+
+        let text = format!("{} / {}", format_time(position_ms), format_time(length_ms));
+        if self.time.label() != text {
+            self.time.set_label(&text);
+        }
     }
 
     pub fn art_pixels(&self) -> i32 {
@@ -182,6 +211,17 @@ impl Overlay {
         } else {
             surface.set_input_region(None);
         }
+    }
+}
+
+// `m:ss`, or `h:mm:ss` for things longer than an hour (podcasts)
+fn format_time(ms: u32) -> String {
+    let total = ms / 1000;
+    let (hours, minutes, seconds) = (total / 3600, total / 60 % 60, total % 60);
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes}:{seconds:02}")
     }
 }
 

@@ -60,6 +60,7 @@ pub struct OverlayConfig {
     pub art_size: i32,
     pub art_radius: u32,
     pub click_through: bool,
+    pub show_time: bool,
 }
 
 impl Default for OverlayConfig {
@@ -74,6 +75,7 @@ impl Default for OverlayConfig {
             art_size: 64,
             art_radius: 8,
             click_through: true,
+            show_time: true,
         }
     }
 }

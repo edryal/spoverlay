@@ -205,6 +205,10 @@ fn form(state: &State) -> gtk::Grid {
         c.overlay.click_through = v;
     });
 
+    form.switch("Show time", overlay.show_time, |c, v| {
+        c.overlay.show_time = v;
+    });
+
     form.spin(
         "Poll interval (ms)",
         config.player.poll_interval_ms,
