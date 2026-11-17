@@ -26,22 +26,28 @@ async fn run(state: State) -> anyhow::Result<()> {
         .await?;
 
     let mut current = Track::default();
+    let mut art_size = 0;
     loop {
         if let Ok(meta) = player.metadata().await {
             let track = Track::from_metadata(meta);
             let playing = player.playback_status().await.is_ok_and(|s| s == "Playing");
 
+            let wanted_art_size = art::fetch_size(state.overlay.art_pixels());
+            let art_changed = track.art_url != current.art_url || wanted_art_size != art_size;
+
             if track != current {
                 state.overlay.show_track(&track);
-                if track.art_url != current.art_url {
-                    let texture = match &track.art_url {
-                        Some(url) => art::load(url).await,
-                        None => None,
-                    };
-                    state.overlay.set_art(texture.as_ref());
-                }
-                current = track;
             }
+
+            if art_changed {
+                let texture = match &track.art_url {
+                    Some(url) => art::load(url, wanted_art_size).await,
+                    None => None,
+                };
+                state.overlay.set_art(texture.as_ref());
+                art_size = wanted_art_size;
+            }
+            current = track;
 
             state.overlay.set_playing(playing);
 

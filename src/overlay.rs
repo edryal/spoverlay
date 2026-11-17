@@ -161,6 +161,10 @@ impl Overlay {
         self.progress.set_fraction(fraction.clamp(0.0, 1.0));
     }
 
+    pub fn art_pixels(&self) -> i32 {
+        self.art.pixel_size() * self.window.scale_factor()
+    }
+
     pub fn set_art(&self, texture: Option<&gdk::Texture>) {
         match texture {
             Some(t) => self.art.set_paintable(Some(t)),

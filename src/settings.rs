@@ -1,4 +1,7 @@
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use gtk::{glib, prelude::*};
 
@@ -23,11 +26,11 @@ pub fn present(
 }
 
 fn build(app: &gtk::Application, state: &State) -> gtk::ApplicationWindow {
-    let original = state.config.borrow().clone();
+    let original = Rc::new(RefCell::new(state.config.borrow().clone()));
     let saved = Rc::new(Cell::new(false));
 
     let form_holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    form_holder.append(&form(state));
+    refresh_form(&form_holder, state);
 
     let reset = gtk::Button::with_label("Reset to defaults");
     let cancel = gtk::Button::with_label("Cancel");
@@ -65,12 +68,23 @@ fn build(app: &gtk::Application, state: &State) -> gtk::ApplicationWindow {
         form_holder,
         move |_| {
             state.set_config(Config::default());
-            while let Some(child) = form_holder.first_child() {
-                form_holder.remove(&child);
-            }
-            form_holder.append(&form(&state));
+            refresh_form(&form_holder, &state);
         }
     ));
+
+    // in case config.toml was edited by hand and the configure window is open
+    // just show the new values from the newly written config file and
+    // pressing cancel would fallback to the new values no the ones before the file write
+    state.set_on_reload(Some(Box::new(glib::clone!(
+        #[strong]
+        original,
+        #[weak]
+        form_holder,
+        move |state: &State| {
+            original.replace(state.config.borrow().clone());
+            refresh_form(&form_holder, state);
+        }
+    ))));
 
     cancel.connect_clicked(glib::clone!(
         #[weak]
@@ -99,14 +113,22 @@ fn build(app: &gtk::Application, state: &State) -> gtk::ApplicationWindow {
         #[strong]
         state,
         move |_| {
+            state.set_on_reload(None);
             if !saved.get() {
-                state.set_config(original.clone());
+                state.set_config(original.borrow().clone());
             }
             glib::Propagation::Proceed
         }
     ));
 
     window
+}
+
+fn refresh_form(holder: &gtk::Box, state: &State) {
+    while let Some(child) = holder.first_child() {
+        holder.remove(&child);
+    }
+    holder.append(&form(state));
 }
 
 fn form(state: &State) -> gtk::Grid {

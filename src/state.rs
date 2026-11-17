@@ -2,10 +2,13 @@ use std::{cell::RefCell, rc::Rc};
 
 use crate::{config::Config, overlay::Overlay};
 
+type ReloadHook = Box<dyn Fn(&State)>;
+
 #[derive(Clone)]
 pub struct State {
     pub config: Rc<RefCell<Config>>,
     pub overlay: Overlay,
+    on_reload: Rc<RefCell<Option<ReloadHook>>>,
 }
 
 impl State {
@@ -17,6 +20,7 @@ impl State {
         Self {
             config: Rc::new(RefCell::new(config)),
             overlay,
+            on_reload: Rc::default(),
         }
     }
 
@@ -33,5 +37,21 @@ impl State {
             self.overlay.apply(&new_config.overlay);
         }
         self.config.replace(new_config);
+    }
+
+    // like "set_config", but for changes made to the config file on disk
+    pub fn reload_config(&self, new_config: Config) {
+        if *self.config.borrow() == new_config {
+            return;
+        }
+
+        self.set_config(new_config);
+        if let Some(hook) = &*self.on_reload.borrow() {
+            hook(self);
+        }
+    }
+
+    pub fn set_on_reload(&self, hook: Option<ReloadHook>) {
+        self.on_reload.replace(hook);
     }
 }

@@ -31,7 +31,7 @@ pub fn start(state: State) {
             while receiver.try_recv().is_ok() {}
 
             match Config::load() {
-                Ok(new) => state.set_config(new),
+                Ok(new) => state.reload_config(new),
                 Err(e) => eprintln!("config reload failed, keeping current config: {e:#}"),
             }
         }
