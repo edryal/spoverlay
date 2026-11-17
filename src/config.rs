@@ -70,10 +70,10 @@ impl Default for OverlayConfig {
             margin_x: 12,
             margin_y: 5,
             corner: Corner::default(),
-            background_opacity: 0.7,
-            border_radius: 14,
+            background_opacity: 0.8,
+            border_radius: 12,
             art_size: 64,
-            art_radius: 8,
+            art_radius: 6,
             click_through: true,
             show_time: true,
         }
