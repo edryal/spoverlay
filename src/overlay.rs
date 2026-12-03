@@ -6,6 +6,7 @@ use gtk4_layer_shell::{Edge, Layer, LayerShell};
 use crate::{
     config::{Corner, OverlayConfig},
     mpris::Track,
+    placement::{Placement, Size},
     style,
 };
 
@@ -22,6 +23,9 @@ pub struct Overlay {
     enabled: Rc<Cell<bool>>,
     playing: Rc<Cell<bool>>,
     click_through: Rc<Cell<bool>>,
+    moving: Rc<Cell<bool>>,
+    placeholder: Rc<Cell<bool>>,
+    placed: Rc<Cell<Option<Placement>>>,
     css: gtk::CssProvider,
 }
 
@@ -95,6 +99,9 @@ impl Overlay {
             enabled: Rc::new(Cell::new(true)),
             playing: Rc::new(Cell::new(false)),
             click_through: Rc::new(Cell::new(false)),
+            moving: Rc::new(Cell::new(false)),
+            placeholder: Rc::new(Cell::new(false)),
+            placed: Rc::default(),
             css,
         };
 
@@ -112,8 +119,12 @@ impl Overlay {
         self.click_through.set(cfg.click_through);
         self.time.set_visible(cfg.show_time);
         self.update_input_region();
-        self.apply_position(cfg);
         self.apply_css(cfg);
+
+        // the mover places it while it's being moved
+        if !self.moving.get() {
+            self.place(Placement::from_config(cfg));
+        }
     }
 
     fn apply_css(&self, cfg: &OverlayConfig) {
@@ -134,8 +145,12 @@ impl Overlay {
         self.css.load_from_string(&css);
     }
 
-    fn apply_position(&self, cfg: &OverlayConfig) {
-        let (vertical_edge, horizontal_edge) = match cfg.corner {
+    pub fn place(&self, placement: Placement) {
+        if self.placed.replace(Some(placement)) == Some(placement) {
+            return;
+        }
+
+        let (vertical_edge, horizontal_edge) = match placement.corner {
             Corner::TopLeft => (Edge::Top, Edge::Left),
             Corner::TopRight => (Edge::Top, Edge::Right),
             Corner::BottomLeft => (Edge::Bottom, Edge::Left),
@@ -145,10 +160,44 @@ impl Overlay {
         for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
             let anchored = edge == vertical_edge || edge == horizontal_edge;
             self.window.set_anchor(edge, anchored);
+            self.window.set_margin(edge, 0);
         }
 
-        self.window.set_margin(vertical_edge, cfg.margin_y);
-        self.window.set_margin(horizontal_edge, cfg.margin_x);
+        self.window.set_margin(vertical_edge, placement.margin_y);
+        self.window.set_margin(horizontal_edge, placement.margin_x);
+    }
+
+    pub fn size(&self) -> Size {
+        Size {
+            width: self.window.width(),
+            height: self.window.height(),
+        }
+    }
+
+    pub fn monitor(&self) -> Option<gdk::Monitor> {
+        let surface = NativeExt::surface(&self.window)?;
+        WidgetExt::display(&self.window).monitor_at_surface(&surface)
+    }
+
+    /// Always shown while it's being moved, and the input goes to the window behind it.
+    pub fn set_moving(&self, moving: bool) {
+        self.moving.set(moving);
+
+        if moving {
+            self.window.add_css_class("moving");
+        } else {
+            self.window.remove_css_class("moving");
+        }
+
+        if moving && self.title.label().is_empty() {
+            self.title.set_label("Nothing playing");
+            self.placeholder.set(true);
+        } else if !moving && self.placeholder.take() {
+            self.title.set_label("");
+        }
+
+        self.update_input_region();
+        self.update_visibility();
     }
 
     pub fn is_enabled(&self) -> bool {
@@ -166,11 +215,12 @@ impl Overlay {
     }
 
     fn update_visibility(&self) {
-        self.window
-            .set_visible(self.enabled.get() && self.playing.get());
+        let shown = self.moving.get() || (self.enabled.get() && self.playing.get());
+        self.window.set_visible(shown);
     }
 
     pub fn show_track(&self, track: &Track) {
+        self.placeholder.set(false);
         self.title.set_label(&track.title);
         self.artist.set_label(&track.artist);
     }
@@ -206,7 +256,7 @@ impl Overlay {
             return;
         };
 
-        if self.click_through.get() {
+        if self.click_through.get() || self.moving.get() {
             surface.set_input_region(Some(&gtk::cairo::Region::create()));
         } else {
             surface.set_input_region(None);

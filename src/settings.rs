@@ -7,12 +7,14 @@ use gtk::{glib, prelude::*};
 
 use crate::{
     config::{Config, Corner, limits},
+    mover::Mover,
     state::State,
 };
 
 pub fn present(
     app: &gtk::Application,
     state: &State,
+    mover: &Mover,
     open: &glib::WeakRef<gtk::ApplicationWindow>,
 ) {
     if let Some(window) = open.upgrade() {
@@ -20,12 +22,12 @@ pub fn present(
         return;
     }
 
-    let window = build(app, state);
+    let window = build(app, state, mover);
     open.set(Some(&window));
     window.present();
 }
 
-fn build(app: &gtk::Application, state: &State) -> gtk::ApplicationWindow {
+fn build(app: &gtk::Application, state: &State, mover: &Mover) -> gtk::ApplicationWindow {
     let original = Rc::new(RefCell::new(state.config.borrow().clone()));
     let saved = Rc::new(Cell::new(false));
 
@@ -33,12 +35,17 @@ fn build(app: &gtk::Application, state: &State) -> gtk::ApplicationWindow {
     refresh_form(&form_holder, state);
 
     let reset = gtk::Button::with_label("Reset to defaults");
+    let move_overlay = gtk::Button::with_label("Move with mouse...");
     let cancel = gtk::Button::with_label("Cancel");
     let save = gtk::Button::with_label("Save");
+
+    let mover = mover.clone();
+    move_overlay.connect_clicked(move |_| mover.start());
 
     let spacer = gtk::Box::builder().hexpand(true).build();
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     buttons.append(&reset);
+    buttons.append(&move_overlay);
     buttons.append(&spacer);
     buttons.append(&cancel);
     buttons.append(&save);
@@ -208,6 +215,26 @@ fn form(state: &State) -> gtk::Grid {
     form.switch("Show time", overlay.show_time, |c, v| {
         c.overlay.show_time = v;
     });
+
+    form.switch("Snap to edges", overlay.snap_to_edges, |c, v| {
+        c.overlay.snap_to_edges = v;
+    });
+
+    form.spin(
+        "Horizontal snap gap",
+        overlay.snap_gap_x,
+        limits::SNAP_GAP,
+        1.0,
+        |c, v| c.overlay.snap_gap_x = v,
+    );
+
+    form.spin(
+        "Vertical snap gap",
+        overlay.snap_gap_y,
+        limits::SNAP_GAP,
+        1.0,
+        |c, v| c.overlay.snap_gap_y = v,
+    );
 
     form.spin(
         "Poll interval (ms)",

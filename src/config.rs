@@ -6,7 +6,9 @@ use serde::{Deserialize, Serialize};
 
 pub mod limits {
     pub const WIDTH: (i32, i32) = (150, 800);
-    pub const MARGIN: (i32, i32) = (0, 200);
+    // big enough to place the overlay anywhere on very large screens
+    pub const MARGIN: (i32, i32) = (0, 10_000);
+    pub const SNAP_GAP: (i32, i32) = (0, 200);
     pub const OPACITY: (f64, f64) = (0.0, 1.0);
     pub const RADIUS: (u32, u32) = (0, 40);
     pub const ART_SIZE: (i32, i32) = (16, 256);
@@ -30,6 +32,23 @@ impl Corner {
         Self::BottomLeft,
         Self::BottomRight,
     ];
+
+    pub fn from_sides(left: bool, top: bool) -> Self {
+        match (left, top) {
+            (true, true) => Self::TopLeft,
+            (false, true) => Self::TopRight,
+            (true, false) => Self::BottomLeft,
+            (false, false) => Self::BottomRight,
+        }
+    }
+
+    pub fn is_left(self) -> bool {
+        matches!(self, Self::TopLeft | Self::BottomLeft)
+    }
+
+    pub fn is_top(self) -> bool {
+        matches!(self, Self::TopLeft | Self::TopRight)
+    }
 
     pub fn label(self) -> &'static str {
         match self {
@@ -61,6 +80,9 @@ pub struct OverlayConfig {
     pub art_radius: u32,
     pub click_through: bool,
     pub show_time: bool,
+    pub snap_to_edges: bool,
+    pub snap_gap_x: i32,
+    pub snap_gap_y: i32,
 }
 
 impl Default for OverlayConfig {
@@ -76,6 +98,9 @@ impl Default for OverlayConfig {
             art_radius: 6,
             click_through: true,
             show_time: true,
+            snap_to_edges: true,
+            snap_gap_x: 12,
+            snap_gap_y: 5,
         }
     }
 }
@@ -139,6 +164,8 @@ impl Config {
         clamp(&mut overlay.border_radius, limits::RADIUS);
         clamp(&mut overlay.art_size, limits::ART_SIZE);
         clamp(&mut overlay.art_radius, limits::RADIUS);
+        clamp(&mut overlay.snap_gap_x, limits::SNAP_GAP);
+        clamp(&mut overlay.snap_gap_y, limits::SNAP_GAP);
         clamp(&mut self.player.poll_interval_ms, limits::POLL_INTERVAL_MS);
     }
 }

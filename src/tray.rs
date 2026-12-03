@@ -4,12 +4,13 @@ use ksni::{
     menu::{CheckmarkItem, StandardItem},
 };
 
-use crate::{config, settings, state::State};
+use crate::{config, mover::Mover, settings, state::State};
 
 #[derive(Clone, Copy)]
 enum Event {
     SetEnabled(bool),
     Toggle,
+    Move,
     Customize,
     EditConfig,
     Quit,
@@ -66,6 +67,7 @@ impl ksni::Tray for Tray {
                 ..Default::default()
             }),
             MenuItem::Separator,
+            Self::action("Move overlay", "transform-move", Event::Move),
             Self::action("Customize...", "configure", Event::Customize),
             Self::action("Edit config...", "document-edit", Event::EditConfig),
             MenuItem::Separator,
@@ -81,9 +83,13 @@ impl Remote {
     pub fn toggle(&self) {
         let _ = self.0.try_send(Event::Toggle);
     }
+
+    pub fn move_overlay(&self) {
+        let _ = self.0.try_send(Event::Move);
+    }
 }
 
-pub fn start(app: gtk::Application, state: State) -> Remote {
+pub fn start(app: gtk::Application, state: State, mover: Mover) -> Remote {
     let (sender, receiver) = async_channel::unbounded();
     let remote = Remote(sender.clone());
 
@@ -116,7 +122,8 @@ pub fn start(app: gtk::Application, state: State) -> Remote {
                         handle.update(|tray| tray.enabled = enabled).await;
                     }
                 }
-                Event::Customize => settings::present(&app, &state, &settings_window),
+                Event::Move => mover.start(),
+                Event::Customize => settings::present(&app, &state, &mover, &settings_window),
                 Event::EditConfig => {
                     if let Err(e) = edit_config(&state).await {
                         eprintln!("edit config: {e:#}");

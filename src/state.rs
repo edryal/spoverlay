@@ -51,6 +51,18 @@ impl State {
         }
     }
 
+    /// Applies, saves and tells an open settings window about it.
+    pub fn save_config(&self, new_config: Config) -> anyhow::Result<()> {
+        self.set_config(new_config);
+        self.config.borrow().save()?;
+
+        if let Some(hook) = &*self.on_reload.borrow() {
+            hook(self);
+        }
+
+        Ok(())
+    }
+
     pub fn set_on_reload(&self, hook: Option<ReloadHook>) {
         self.on_reload.replace(hook);
     }

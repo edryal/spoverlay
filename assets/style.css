@@ -38,3 +38,57 @@ window#overlay {
     margin-top: -7px;
     margin-bottom: -7px;
 }
+
+window#overlay.moving {
+    outline: 2px dashed @theme_selected_bg_color;
+    outline-offset: -2px;
+}
+
+window#mover {
+    background-color: alpha(black, 0.3);
+}
+
+#move_hint {
+    padding: 18px 22px;
+    border: 1px solid alpha(currentColor, 0.12);
+    border-radius: 12px;
+    background-color: alpha(@theme_bg_color, 0.95);
+}
+
+#move_hint .title {
+    font-size: 1.15em;
+    font-weight: bold;
+}
+
+#move_hint .action {
+    opacity: 0.75;
+}
+
+#move_hint .key {
+    min-width: 14px;
+    padding: 1px 7px;
+    border: 1px solid alpha(currentColor, 0.25);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background-color: alpha(currentColor, 0.06);
+    font-size: 0.85em;
+    font-weight: bold;
+}
+
+#move_hint .state {
+    padding: 1px 8px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    font-weight: bold;
+    background-color: alpha(currentColor, 0.08);
+}
+
+#move_hint .state.on {
+    color: @theme_selected_bg_color;
+    background-color: alpha(@theme_selected_bg_color, 0.15);
+}
+
+#move_hint .footer {
+    padding-top: 12px;
+    border-top: 1px solid alpha(currentColor, 0.1);
+}
