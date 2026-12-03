@@ -35,6 +35,16 @@ cd spoverlay
 make install
 ```
 
+## Usage
+
+Start `spoverlay` with your session or just whenever, and optionally bind a key to show or hide
+the overlay. It has auto-hide based on playback but sometimes you want to manually toggle it.
+For example on Hyprland:
+
+```lua
+hl.bind("F3", hl.dsp.exec_cmd("spoverlay --toggle"))
+```
+
 ## Configuration
 
 Everything can be changed from **Customize...** in the tray menu. The settings

@@ -9,6 +9,7 @@ use crate::{config, settings, state::State};
 #[derive(Clone, Copy)]
 enum Event {
     SetEnabled(bool),
+    Toggle,
     Customize,
     EditConfig,
     Quit,
@@ -73,21 +74,32 @@ impl ksni::Tray for Tray {
     }
 }
 
-pub fn start(app: gtk::Application, state: State) {
+/// Lets other parts of the app do what the tray does.
+pub struct Remote(async_channel::Sender<Event>);
+
+impl Remote {
+    pub fn toggle(&self) {
+        let _ = self.0.try_send(Event::Toggle);
+    }
+}
+
+pub fn start(app: gtk::Application, state: State) -> Remote {
     let (sender, receiver) = async_channel::unbounded();
+    let remote = Remote(sender.clone());
 
     glib::spawn_future_local(async move {
         let tray = Tray {
-            enabled: true,
+            enabled: state.overlay.is_enabled(),
             events: sender,
             icon: load_icon(),
         };
 
-        let _handle = match tray.spawn().await {
-            Ok(handle) => handle,
+        // without a tray the events still have to be handled, `--toggle` uses them too
+        let handle = match tray.spawn().await {
+            Ok(handle) => Some(handle),
             Err(e) => {
                 eprintln!("tray icon unavailable: {e}");
-                return;
+                None
             }
         };
 
@@ -96,6 +108,14 @@ pub fn start(app: gtk::Application, state: State) {
         while let Ok(event) = receiver.recv().await {
             match event {
                 Event::SetEnabled(enabled) => state.overlay.set_enabled(enabled),
+                Event::Toggle => {
+                    let enabled = !state.overlay.is_enabled();
+                    state.overlay.set_enabled(enabled);
+
+                    if let Some(handle) = &handle {
+                        handle.update(|tray| tray.enabled = enabled).await;
+                    }
+                }
                 Event::Customize => settings::present(&app, &state, &settings_window),
                 Event::EditConfig => {
                     if let Err(e) = edit_config(&state).await {
@@ -106,6 +126,8 @@ pub fn start(app: gtk::Application, state: State) {
             }
         }
     });
+
+    remote
 }
 
 async fn edit_config(state: &State) -> anyhow::Result<()> {
